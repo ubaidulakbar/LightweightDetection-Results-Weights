@@ -1,150 +1,48 @@
-# Stamp Detection and Re-Identification Dataset
+# Stamp Detection and Re-Identification Datasets
 
-This repository provides datasets, organization details, and supporting resources developed for research on document stamp detection and instance-level stamp re-identification (Re-ID).
+This repository provides resources for detecting stamps in document images and matching stamp impressions by identity. The associated manuscript is under review.
 
-> **Associated manuscript:** Under review  
-> **Detection dataset:** 1,549 images  
-> **Re-ID dataset:** 6,690 images
+## Downloads
 
-The datasets are associated with an ongoing research study. The corresponding paper is currently under review. Citation details for the paper will be added here once they become publicly available.
+- [Yolo-Stamp-3Cs detection dataset on Roboflow](https://universe.roboflow.com/stamp-detection-hnojr/yolo-stamp)
+- [Detection model weights and stamp Re-ID dataset on Google Drive](https://drive.google.com/drive/folders/1Vn9GZzvC53Qt6rvT-FciMLmwhGet_NrC?usp=sharing)
 
----
+## Stamp Detection
 
-## Datasets
+Yolo-Stamp-3Cs v15 contains 1,549 document images and 3,171 stamp annotations. Each annotation provides a bounding box and an outer-shape label: circle, rectangle, or triangle.
 
-### 1. YOLO-Stamp Detection Dataset
+| Split | Images | Stamp annotations |
+|---|---:|---:|
+| Training | 1,089 | 2,246 |
+| Validation | 230 | 458 |
+| Test | 230 | 467 |
+| **Total** | **1,549** | **3,171** |
 
-The detection dataset is designed for localizing and classifying stamps in document images.
+The dataset draws on StaVer, DDI-100, and other public Roboflow projects. The published Roboflow version applies no additional preprocessing or augmentation.
 
-- **Total images:** 1,549
-- **Classes:** Circle, Triangle, Rectangle
-- **Training:** 1,089 images
-- **Validation:** 230 images
-- **Testing:** 230 images
-- **Split:** 70% / 15% / 15%
-- **Preprocessing:** None in the published Roboflow version
-- **Augmentation:** None in the published Roboflow version
+## Stamp Re-Identification
 
-The dataset was constructed from multiple stamp-related datasets, including StaVer, DDI-100, and other publicly available Roboflow projects. Outliers such as seals and logos were removed during dataset preparation.
+The Re-ID dataset supports instance-level stamp matching. Training images are organized in identity-specific folders. Each training identity was manually assigned to a shape group for triplet sampling. The training experiments used 15 generated images per identity, giving 90,945 training images.
 
-**Public dataset:**  
-https://universe.roboflow.com/stamp-detection-hnojr/yolo-stamp
+| Shape group | Training identities | Evaluation source images |
+|---|---:|---:|
+| Circular | 2,089 | 217 |
+| Rectangular | 2,006 | 184 |
+| Triangular | 1,968 | 226 |
+| **Total** | **6,063** | **627** |
 
----
+A training triplet contains an anchor, a different image of the same identity, and a negative from a different identity. Shape-guided sampling controls whether the negative comes from the same shape group or a different one.
 
-### 2. Stamp Re-Identification Dataset
+The evaluation protocol uses 6,066 fixed triplets built from the 627 source images. Each triplet contains an anchor, an augmented copy of that anchor as the positive, and an image of a different identity as the negative.
 
-The Re-ID dataset is designed for metric-learning experiments involving instance-level stamp matching.
+The Re-ID collection uses AI-assisted generation to provide controlled visual variations for research. It is intended for studying identity matching rather than authenticating real organizational stamps.
 
-Unlike the detection dataset, which focuses on localization, the Re-ID dataset is organized around individual **stamp identities**. Multiple visual variations are provided for each identity so that models can learn identity-consistent representations under changes in ink intensity, resolution, noise, distortion, and partial occlusion.
+## Citation and Licensing
 
-Because access to large collections of real organizational stamps is restricted by privacy, security, and institutional constraints, this dataset was produced using an **AI-assisted image generation process** to create controlled visual variations without exposing confidential organizational stamps.
+If you use these resources, please cite this repository and the relevant source datasets. Citation details for the associated manuscript will be added when they become publicly available.
 
-### Download
-
-**Re-ID dataset (Google Drive):**  
-https://drive.google.com/drive/folders/1Vn9GZzvC53Qt6rvT-FciMLmwhGet_NrC?usp=sharing
-
-#### Dataset size
-
-| Split | Images |
-|---|---:|
-| Training | 6,063 |
-| Testing | 627 |
-| **Total** | **6,690** |
-
-#### Training groups
-
-| Visual group | Images |
-|---|---:|
-| Circular-type | 2,089 |
-| Rectangular-type | 2,006 |
-| Triangular-type | 1,968 |
-
-#### Testing groups
-
-| Visual group | Images |
-|---|---:|
-| Circular-type | 217 |
-| Rectangular-type | 184 |
-| Triangular-type | 226 |
-
-Identity grouping is assisted by feature representations extracted using a pretrained **ResNet50** model. Image-level embeddings are used to form identity-level representations, allowing visually related identities to be grouped systematically while preserving each stamp identity in a separate directory.
-
-This organization supports structured triplet sampling:
-
-- **Anchor:** image from a stamp identity
-- **Positive:** another image from the same identity
-- **Negative:** image from a different identity
-
-Negatives may be sampled from visually similar identities within the same group or from identities belonging to different visual groups.
-
-Fixed evaluation triplets are used to support consistent and reproducible comparisons across sampling strategies and repeated experiments.
-
-An optional **base group** is also supported for verification scenarios in which an organization has an official reference stamp and wishes to compare it with visually similar, distorted, altered, or potentially forged variants.
-
----
-
-## Intended Use
-
-These resources are intended primarily for academic and research use in areas such as:
-
-- document stamp detection;
-- stamp verification;
-- metric learning;
-- stamp re-identification;
-- document-image analysis;
-- similarity learning;
-- representation learning; and
-- controlled experiments involving visually similar stamp instances.
-
-The Re-ID dataset should not be interpreted as a collection of genuine organizational stamps or confirmed forged stamps. AI-assisted samples are used to support controlled research experiments where access to confidential organizational stamp data is limited.
-
----
-
-## Reproducibility
-
-The dataset organization is designed to support reproducible metric-learning experiments. In particular:
-
-- training and testing sets are kept separate;
-- identities remain separated into identity-specific folders;
-- visual grouping is embedding-guided rather than based solely on subjective manual grouping; and
-- fixed triplets can be used for consistent evaluation across experiments.
-
----
-
-## Associated Paper
-
-The manuscript associated with these datasets is currently under review.
-
-**Paper citation:**
-
-```bibtex
-% BibTeX will be added after publication.
-```
-
----
-
-## Citation
-
-If you use these datasets, this repository, or the associated code in academic research, please cite the relevant dataset and, once available, the associated paper.
-
----
-
-## License and Source Data
-
-Please review the licenses of the individual source datasets before redistribution or commercial use.
-
-The detection dataset incorporates material derived from multiple publicly available stamp datasets, including **StaVer**, **DDI-100**, and other Roboflow projects. Users should also cite original datasets where required by their respective licenses and publications.
-
-Licensing of code and other resources in this repository should be considered separately from the licenses of any source datasets.
-
----
+Review the licenses of the original datasets before redistributing or commercially using derived material.
 
 ## Contact
 
-For questions regarding the datasets, reproducibility, or research use:
-
-**Ubaid Ul Akbar**  
-GitHub: https://github.com/ubaidulakbar  
-Portfolio: https://ubaidulakbar.github.io/portfolio/
+**Ubaid Ul Akbar** · [GitHub](https://github.com/ubaidulakbar) · [Portfolio](https://ubaidulakbar.github.io/portfolio/
