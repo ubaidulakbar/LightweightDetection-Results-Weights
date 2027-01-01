@@ -438,29 +438,13 @@ The following BibTeX entries will be updated upon publication.
 ### Stamp Detection
 
 ```bibtex
-@article{akbar_stamp_detection,
-  title   = {To be updated upon publication},
-  author  = {To be updated},
-  journal = {To be updated},
-  year    = {To be updated},
-  volume  = {To be updated},
-  number  = {To be updated},
-  pages   = {To be updated},
-  doi     = {To be updated}
+@article{Ubaid_stamp,
 }
 ```
 
 ### Negative Allocation in Deep Metric Learning
 
 ```bibtex
-@article{akbar_negative_allocation,
-  title   = {To be updated upon publication},
-  author  = {To be updated},
-  journal = {To be updated},
-  year    = {To be updated},
-  volume  = {To be updated},
-  number  = {To be updated},
-  pages   = {To be updated},
-  doi     = {To be updated}
+@article{Ubaid_Re-ID,
 }
 ```
