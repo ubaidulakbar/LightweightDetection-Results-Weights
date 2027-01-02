@@ -156,13 +156,15 @@ Development and test partitions use independent numbering systems. Identical fil
 
 ## Dataset Construction
 
-Approximately 25% of the stamp designs were obtained from existing datasets, including DDI-100 and StaVer. The remaining designs were generated with AI assistance using existing stamp designs as visual references.
+Up to 20% of the 6,690 stamp designs were obtained from existing collections, including DDI-100 and the Stamp Verification (StaVer) dataset. The remaining designs were generated with AI assistance using existing stamps as visual references. The authors manually reviewed the generated designs for visual plausibility, structural variation, identity consistency, and suitability for fine-grained matching. The reported source proportions are estimates.
 
-The authors supervised the generation process and manually reviewed the resulting designs. The review considered visual plausibility, identity consistency, structural variation, and suitability for fine-grained matching experiments.
+Additional identities were not created by editing existing designs. Transformations applied during training and evaluation preserve the identity of the source design.
 
-The collection includes designs with varying degrees of visual similarity to support controlled investigations of identity discrimination.
+A stamp identity is defined by its lettering, linework, symbols, and their relative positions and orientations. Designs sharing the same outline, inscription, or general layout may represent different identities when their distinguishing details differ.
 
-The AI-assisted portion of the collection should be considered when interpreting the experimental results and assessing generalization to naturally occurring stamp impressions.
+The 627 held-out designs were selected to represent layouts uncommon in the development collection. All identity partitions were established before generating augmented views. The development and test collections use independent numbering systems.
+
+The predominantly AI-generated composition of the collection and the use of transformed reference images should be considered when interpreting retrieval performance and generalization to independently acquired stamp impressions.
 
 ### Dataset Archive Structure
 
@@ -202,79 +204,119 @@ The archive preserves the original image files, experimental identity partitions
 
 ## Evaluation Protocols
 
-The stamp dataset supports three complementary evaluation settings. Each setting measures a different aspect of identity discrimination.
+The Stamp Re-ID collection supports full-gallery retrieval and two-candidate matching. All reported Stamp evaluations use RGB images and the same held-out collection of 627 reference designs.
 
-### 1. Full-Gallery Retrieval
+### 1. Controlled RGB Full-Gallery Retrieval
 
-Full-gallery retrieval evaluates whether a learned representation can retrieve the correct stamp identity from the complete reference gallery.
+The primary evaluation measures whether a learned representation can retrieve the correct stamp design from the complete reference gallery. Each held-out design contributes five independently transformed queries, ensuring equal representation of all test identities.
 
-| Property | Count |
+| Property | Value |
 |---|---:|
 | Reference gallery identities | 627 |
-| Unique query images | 5,786 |
-| Represented query identities | 591 |
+| Represented query identities | 627 |
+| Queries per identity | 5 |
+| Total queries | 3,135 |
+| Eligible references per query | 627 |
+| Relevant references per query | 1 |
+| Random seed | 19871 |
 
-Each query is compared against all 627 reference designs. Repeated query inputs are identified and consolidated before evaluation.
+Each query is ranked against all 627 reference designs using cosine similarity between normalized embeddings.
 
-This setting provides the primary assessment of identity retrieval performance.
+Three transformation strengths are evaluated.
 
-### 2. Original Triplet Evaluation
+| Condition | Transformation multiplier | Additional smoothing |
+|---|---:|---|
+| Mild | 0.5 | None |
+| Standard | 1.0 | None |
+| Severe | 1.5 | 3 × 3 mean filter |
 
-The original evaluation collection contains 6,066 fixed triplets constructed from the 627 reference identities.
+The standard condition uses the same transformation ranges as Stamp training and serves as the primary evaluation. Mild and severe conditions measure sensitivity to transformation strength.
 
-Each triplet contains:
+All three conditions use the same underlying random draws. For each transformation parameter, its deviation from the midpoint of the standard range is multiplied by the corresponding transformation multiplier.
 
-- An anchor image.
-- A positive image belonging to the same identity.
-- A negative image belonging to a different identity.
+### 2. Reconstructed RGB Full-Gallery Retrieval
 
-A triplet is classified correctly when the anchor has greater cosine similarity to the positive than to the negative. Ties are counted as incorrect predictions.
+The reconstructed evaluation preserves the identity relationships and query reuse structure of the original 6,066 directed comparisons while generating new RGB transformations from the corresponding gallery references.
 
-An image-level audit identified 136 cases with identical anchor and positive inputs.
-
-| Evaluation subset | Triplets |
+| Property | Value |
 |---|---:|
-| Original evaluation | 6,066 |
-| Identical anchor-positive inputs | 136 |
-| Distinct-input evaluation | 5,930 |
+| Reference gallery identities | 627 |
+| Original directed comparisons | 6,066 |
+| Distinct reconstructed queries | 5,786 |
+| Represented query identities | 591 |
+| Distractor-only identities | 36 |
+| Repeated query uses | 280 |
+| Eligible references per query | 627 |
+| Random seed | 19875 |
 
-The complete original collection is retained for transparency. The distinct-input subset supports sensitivity analysis of the effect of duplicated inputs.
+The original comparison list contains every unordered pair of distinct designs within each of the 36 design families exactly once. Within each pair, the anchor identifier precedes the negative identifier in lexicographic order. Consequently, the final identifier in each family appears only as a competing reference.
 
-### 3. Fixed Structural Triplet Evaluation
+One new RGB view is generated for each distinct query position using the standard Stamp transformation ranges, white padding, and eight-bit RGB storage. Transformations producing an exact copy of a reference or an earlier query are redrawn.
 
-A supplementary evaluation protocol contains 13,386 directed triplets constructed from the same 627 held-out identities.
+Each represented identity contributes between one and 32 distinct queries. Results are reported using both query-level averaging and equal weighting across represented identities.
 
-The protocol introduces controlled structural relationships between anchor and negative identities.
+The controlled and reconstructed protocols share the same reference gallery. Their comparison examines sensitivity to query construction, transformation realization, and unequal identity representation.
 
-| Group | Negative selection criterion | Triplets |
+### 3. Reconstructed RGB Two-Candidate Matching
+
+The reconstructed comparison list also supports two-candidate matching using 6,066 directed comparisons.
+
+Each comparison consists of:
+
+- An original gallery reference serving as the anchor.
+- A reconstructed RGB transformation of the same design serving as the positive.
+- A different reference design from the same family serving as the negative.
+
+A comparison is classified correctly when the cosine similarity between the anchor and positive exceeds the cosine similarity between the anchor and negative. Ties are counted as incorrect predictions.
+
+This evaluation measures the ability to distinguish a matching view from one competing design. Full-gallery retrieval instead requires ranking the correct reference among all 627 designs.
+
+### 4. Fixed Structural Triplet Evaluation
+
+A separate fixed evaluation contains 13,386 directed triplets constructed from all 627 held-out identities. One fixed positive view is generated for each gallery design using random seed 19872.
+
+| Comparison group | Negative selection criterion | Triplets |
 |---|---|---:|
-| Hard | Different identity within the same base-design group | 12,132 |
-| Moderate | Different base-design group within the same outer shape | 1,254 |
-| **Total** | | **13,386** |
+| Within-family | Different identity within the same design family | 12,132 |
+| Cross-family | Different design family with the same outer shape | 1,254 |
+| Total | | 13,386 |
 
-The protocol includes all eligible directed within-base pairs and a selected set of same-shape, cross-base pairs.
+The within-family evaluation includes both directions of every eligible pair. The cross-family evaluation selects pairs from different families sharing the same outline, favouring designs with fewer selected comparisons and resolving ties using seed 0.
 
-Each reference design is associated with one fixed synthetic positive view. The same positive images, negative assignments, and evaluation triplets are used across all sampling policies and training seeds.
+The same positive views, negative assignments, and comparison lists are used across all allocation policies and training seeds.
 
-The terms *hard* and *moderate* describe structural relationships between designs. Their empirical difficulty depends on the evaluated representation.
+### 5. Supplementary Cross-Outline Evaluation
+
+An additional 1,254 comparisons examine the influence of outline similarity on two-candidate matching.
+
+The negative endpoints of the fixed cross-family comparisons are rearranged using random seed 71354 to construct cross-outline comparisons. This preserves the anchor-positive views and the frequencies of both endpoints.
+
+| Property | Value |
+|---|---:|
+| Cross-outline comparisons | 1,254 |
+| Random seed | 71354 |
+
+These supplementary comparisons are reported separately and are excluded from the fixed total of 13,386 triplets.
 
 ### Evaluation Metrics
 
-The following metrics are used where applicable.
+The following metrics are used for the reported retrieval and matching experiments.
 
 | Metric | Purpose |
 |---|---|
-| Recall@1 | Correct identity at the first retrieval position |
-| Recall@5 | Correct identity within the first five retrievals |
-| Recall@10 | Correct identity within the first ten retrievals |
-| mAP | Mean average precision across queries |
-| mAP@R | Mean average precision within the first R retrievals |
-| Identity-averaged recall | Retrieval performance with equal weighting across represented identities |
-| Triplet accuracy | Correct ranking of a positive against a negative |
-| Pooled average precision | Ranking performance across pooled positive and negative scores |
-| Equal Error Rate (EER) | Verification error at the operating point where false acceptance and rejection rates coincide |
+| Recall@1 | At least one relevant reference at the first retrieval position |
+| Recall@5 | At least one relevant reference within the first five positions |
+| Recall@10 | At least one relevant reference within the first ten positions |
+| mAP | Mean average precision across the complete eligible gallery |
+| mAP@R | Mean average precision calculated through the first R positions, where R is the number of relevant references |
+| Identity-averaged retrieval | Retrieval performance with equal weighting across represented query identities |
+| Triplet accuracy | Correct ordering of a positive and a negative relative to an anchor |
 
-Full-gallery retrieval and two-candidate triplet evaluation have different candidate-set sizes and difficulty levels. Their absolute scores should be interpreted within their respective evaluation settings.
+Each Stamp query has exactly one relevant gallery reference. Consequently, average precision equals the reciprocal rank of the correct reference, and mAP@R equals Recall@1.
+
+For Stanford Online Products, every test photograph serves as a query against the remaining 60,501 photographs. All other photographs of the same product are relevant.
+
+Full-gallery retrieval and two-candidate matching have different candidate-set sizes and comparison structures. Their absolute scores should be interpreted within their respective evaluation protocols.
 
 ---
 
@@ -463,13 +505,27 @@ Both archives retain the experimental records for all three training seeds.
 
 Large intermediate files, individual per-epoch numerical logs, cached embeddings, model checkpoints, and bootstrap draws are excluded to reduce storage requirements.
 
-## Statistical Reporting
+### Statistical Reporting
 
 Experimental results are summarized across three independent training seeds using the arithmetic mean and sample standard deviation.
 
-The statistical analyses use 10,000 bootstrap resamples to estimate uncertainty in evaluation measurements and paired policy differences.
+Policies are paired by dataset and training seed. The principal comparisons examine:
 
-Bootstrap intervals quantify uncertainty associated with the sampled evaluation units, conditional on the observed training seeds and evaluation protocol. Variation across independent training runs is reported separately.
+- Partial minus Concentrated.
+- Matched Partial minus Matched Concentrated.
+- The change in the Partial–Concentrated difference after equalizing cumulative scheduled exposure.
+
+All differences are calculated before rounding and reported in percentage points.
+
+Full-gallery retrieval intervals are estimated using 10,000 paired bootstrap samples of query identities with replacement. Each sampled identity contributes all its associated queries. The same resampling weights are applied across allocation policies and training seeds.
+
+The 2.5th and 97.5th percentiles provide pointwise 95% confidence intervals conditional on the fitted models and fixed galleries.
+
+For reconstructed two-candidate matching, the bootstrap resamples anchor identities while retaining their associated comparisons. Additional sensitivity analyses account for shared anchor and negative identities.
+
+For fixed structural matching, design families are resampled within each outline category while preserving the dependence between directed comparisons.
+
+Bootstrap intervals describe uncertainty associated with the represented evaluation units. Variation across independent training runs is reported separately. Subgroup and sensitivity analyses are exploratory, and no adjustment for multiple comparisons is applied.
 
 ---
 
@@ -757,25 +813,25 @@ The `combined/` directory contains aggregated measurements across training seeds
 
 ---
 
-# Research Scope and Limitations
+## Research Scope and Limitations
 
-The detection and re-identification studies address different components of document image analysis.
+The detection and re-identification studies address different components of document image analysis. The detection experiments investigate stamp localization, outer-shape classification, and computational efficiency. The metric learning experiments investigate how negative allocation influences training supervision and identity retrieval under controlled experimental conditions.
 
-The detection experiments investigate stamp localization, outer-shape classification, and computational efficiency. The metric learning experiments investigate how negative allocation affects supervision and identity discrimination under controlled training conditions.
+The re-identification experiments use identity-level image inputs. Error propagation through an end-to-end detection and re-identification system has not been evaluated.
 
-The re-identification experiments use identity-level image inputs. They do not evaluate error propagation through an end-to-end detection and re-identification system.
+The following considerations are relevant when interpreting the findings:
 
-The findings should be interpreted in the context of the evaluated datasets, backbone, loss function, optimization settings, and sampling constraints.
-
-The following considerations are particularly relevant:
-
-- The stamp collection contains a substantial proportion of AI-assisted designs.
-- The supplementary fixed evaluation uses synthetic positive views.
-- Visual neighbourhoods are defined using a fixed descriptor.
-- The comparison covers three independent training seeds.
-- Performance on the evaluated datasets does not establish generalization to all metric learning tasks.
-- Stamp identity matching alone cannot establish document or stamp authenticity.
-
+- The Stamp collection consists predominantly of AI-generated designs.
+- The held-out Stamp collection contains intentionally selected layouts uncommon in the development collection.
+- Both RGB retrieval protocols evaluate transformed copies of gallery references and share the same underlying source designs.
+- Independently acquired stamp impressions are required to assess generalization to variations in ink transfer, pressure, wear, and acquisition conditions.
+- The experiments use one compact backbone, one triplet loss, a fixed visual neighbourhood representation, and a 50% global neighbour allocation.
+- Cumulative exposure is equalized at the scheduling level. Mixed-precision training can introduce small differences in exposure retained after skipped optimizer updates.
+- The comparison covers three independent training seeds per policy and dataset.
+- Bootstrap confidence intervals are conditional on the fitted models and evaluation collections.
+- Retrieval performance is evaluated under a closed-gallery setting in which every query has a relevant reference.
+- Stamp identity matching alone cannot establish document authenticity, institutional authorization, or the physical origin of an impression.
+- 
 ---
 
 # Licensing and Responsible Use
